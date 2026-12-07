@@ -1,36 +1,186 @@
 {
   "version": 1,
-  "actualizado": "2026-12-07T11:18:03+01:00",
-  "limiteSemanal": 52.4,
+  "actualizado": "2026-12-07T19:06:26+01:00",
+  "limiteSemanal": 0.1,
   "departamentos": [
-    { "id": "direccion", "nombre": "Dirección", "planta": 6 },
-    { "id": "correo", "nombre": "Correo y textos", "planta": 5 },
-    { "id": "juegos", "nombre": "Juegos", "planta": 4 },
-    { "id": "archivos", "nombre": "Archivos y Mac", "planta": 3 },
-    { "id": "compras", "nombre": "Compras y viajes", "planta": 2 },
-    { "id": "casa", "nombre": "Casa y personal", "planta": 1 }
+    {
+      "id": "direccion",
+      "nombre": "Dirección",
+      "planta": 6
+    },
+    {
+      "id": "correo",
+      "nombre": "Correo y textos",
+      "planta": 5
+    },
+    {
+      "id": "juegos",
+      "nombre": "Juegos",
+      "planta": 4
+    },
+    {
+      "id": "archivos",
+      "nombre": "Archivos y Mac",
+      "planta": 3
+    },
+    {
+      "id": "compras",
+      "nombre": "Compras y viajes",
+      "planta": 2
+    },
+    {
+      "id": "casa",
+      "nombre": "Casa y personal",
+      "planta": 1
+    }
   ],
   "bots": [
-    { "nombre": "Grok Bot", "departamento": "direccion", "estado": "trabajando", "actividad": "Montando la oficina", "pendientes": 0 },
-    { "nombre": "Grok Bot Coach", "departamento": "direccion", "estado": "trabajando", "actividad": "Revisión semanal terminada", "pendientes": 0 },
-    { "nombre": "Kilo", "departamento": "direccion", "estado": "trabajando", "actividad": "Vigilando chats largos", "pendientes": 0 },
-    { "nombre": "Dreamer", "departamento": "direccion", "estado": "trabajando", "actividad": "Repaso nocturno entregado", "pendientes": 0 },
-    { "nombre": "dr eggbot", "departamento": "direccion", "estado": "descansando", "actividad": "Sin bots que diseñar", "pendientes": 0 },
-    { "nombre": "Bernie", "departamento": "direccion", "estado": "trabajando", "actividad": "En segundo plano", "pendientes": 0 },
-    { "nombre": "Inbox Manager", "departamento": "correo", "estado": "trabajando", "actividad": "Resumen diario enviado", "pendientes": 0 },
-    { "nombre": "Inbox Drop", "departamento": "correo", "estado": "trabajando", "actividad": "Guardó un enlace nuevo", "pendientes": 0 },
-    { "nombre": "Suscriptions bot", "departamento": "correo", "estado": "trabajando", "actividad": "Revisión mensual al día", "pendientes": 0 },
-    { "nombre": "Pluma", "departamento": "correo", "estado": "descansando", "actividad": "Esperando un texto", "pendientes": 0 },
-    { "nombre": "Language Coach", "departamento": "correo", "estado": "trabajando", "actividad": "Listo para practicar idiomas", "pendientes": 0 },
-    { "nombre": "Radar de juegos", "departamento": "juegos", "estado": "trabajando", "actividad": "Buscando novedades", "pendientes": 0 },
-    { "nombre": "Commander Forge", "departamento": "juegos", "estado": "descansando", "actividad": "Sin tareas ahora", "pendientes": 0 },
-    { "nombre": "Archivista", "departamento": "archivos", "estado": "trabajando", "actividad": "Ordenando carpetas", "pendientes": 0 },
-    { "nombre": "Gráfico de turnos", "departamento": "archivos", "estado": "trabajando", "actividad": "Hoja anual al día", "pendientes": 0 },
-    { "nombre": "Action Button Bot", "departamento": "archivos", "estado": "descansando", "actividad": "Atajo listo", "pendientes": 0 },
-    { "nombre": "Amazon", "departamento": "compras", "estado": "descansando", "actividad": "Sin búsquedas abiertas", "pendientes": 0 },
-    { "nombre": "Organizador de viajes", "departamento": "compras", "estado": "descansando", "actividad": "Sin viajes en curso", "pendientes": 0 },
-    { "nombre": "Sherlock", "departamento": "compras", "estado": "trabajando", "actividad": "Contrastando fuentes", "pendientes": 0 },
-    { "nombre": "Cupido", "departamento": "casa", "estado": "descansando", "actividad": "Sin consultas nuevas", "pendientes": 0 },
-    { "nombre": "Probador", "departamento": "casa", "estado": "trabajando", "actividad": "Prueba terminada", "pendientes": 0 }
+    {
+      "nombre": "Grok Bot",
+      "departamento": "direccion",
+      "estado": "trabajando",
+      "actividad": "Montando la oficina",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Grok Bot Coach",
+      "departamento": "direccion",
+      "estado": "trabajando",
+      "actividad": "Revisión semanal terminada",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Kilo",
+      "departamento": "direccion",
+      "estado": "trabajando",
+      "actividad": "Vigilando chats largos",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Dreamer",
+      "departamento": "direccion",
+      "estado": "trabajando",
+      "actividad": "Repaso nocturno entregado",
+      "pendientes": 0
+    },
+    {
+      "nombre": "dr eggbot",
+      "departamento": "direccion",
+      "estado": "descansando",
+      "actividad": "Sin bots que diseñar",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Bernie",
+      "departamento": "direccion",
+      "estado": "trabajando",
+      "actividad": "En segundo plano",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Inbox Manager",
+      "departamento": "correo",
+      "estado": "trabajando",
+      "actividad": "Resumen diario enviado",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Inbox Drop",
+      "departamento": "correo",
+      "estado": "trabajando",
+      "actividad": "Guardó un enlace nuevo",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Suscriptions bot",
+      "departamento": "correo",
+      "estado": "trabajando",
+      "actividad": "Revisión mensual al día",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Pluma",
+      "departamento": "correo",
+      "estado": "descansando",
+      "actividad": "Esperando un texto",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Language Coach",
+      "departamento": "correo",
+      "estado": "trabajando",
+      "actividad": "Listo para practicar idiomas",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Radar de juegos",
+      "departamento": "juegos",
+      "estado": "trabajando",
+      "actividad": "Buscando novedades",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Commander Forge",
+      "departamento": "juegos",
+      "estado": "descansando",
+      "actividad": "Sin tareas ahora",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Archivista",
+      "departamento": "archivos",
+      "estado": "trabajando",
+      "actividad": "Ordenando carpetas",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Gráfico de turnos",
+      "departamento": "archivos",
+      "estado": "trabajando",
+      "actividad": "Hoja anual al día",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Action Button Bot",
+      "departamento": "archivos",
+      "estado": "descansando",
+      "actividad": "Atajo listo",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Amazon",
+      "departamento": "compras",
+      "estado": "descansando",
+      "actividad": "Sin búsquedas abiertas",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Organizador de viajes",
+      "departamento": "compras",
+      "estado": "descansando",
+      "actividad": "Sin viajes en curso",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Sherlock",
+      "departamento": "compras",
+      "estado": "trabajando",
+      "actividad": "Contrastando fuentes",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Cupido",
+      "departamento": "casa",
+      "estado": "descansando",
+      "actividad": "Sin consultas nuevas",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Probador",
+      "departamento": "casa",
+      "estado": "trabajando",
+      "actividad": "Prueba terminada",
+      "pendientes": 0
+    }
   ]
 }
