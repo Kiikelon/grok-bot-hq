@@ -5,7 +5,9 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 // ---------- Ajustes ----------
 const TZ = 'Europe/Madrid';
 const MOVIL = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
-const DPR = Math.min(window.devicePixelRatio || 1, MOVIL ? 1.25 : 1.5);
+const DPR_NITIDO = Math.min(window.devicePixelRatio || 1, 2);
+const DPR_MOVIMIENTO = Math.min(DPR_NITIDO, 1.25);
+let dprActual = DPR_NITIDO;
 const QUIETO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const DEBUG = /[?&]fps=1/.test(location.search);
 const W = 28, D = 20, H = 7, LOSA = 0.5;          // medidas de una planta
@@ -51,8 +53,13 @@ bots.forEach((b) => { const d = deps.find((x) => x.id === b.departamento); b.dep
 // ---------- Render ----------
 const canvas = $('#escena');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
-renderer.setPixelRatio(DPR);
+renderer.setPixelRatio(dprActual);
 renderer.setSize(innerWidth, innerHeight, false);
+function aplicarDpr(v) {
+  if (Math.abs(v - dprActual) < 0.01) return;
+  dprActual = v;
+  renderer.setPixelRatio(v);
+}
 renderer.info.autoReset = true;
 
 const scene = new THREE.Scene();
@@ -117,9 +124,16 @@ const C = {
 
 // ---------- Texturas de lienzo ----------
 function lienzo(w, h, dibujar) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'); dibujar(g, w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const escala = Math.max(2, Math.round(DPR_NITIDO));
+  const c = document.createElement('canvas'); c.width = Math.round(w * escala); c.height = Math.round(h * escala);
+  const g = c.getContext('2d'); g.scale(escala, escala); dibujar(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  t.needsUpdate = true;
   return t;
 }
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
@@ -696,6 +710,8 @@ function bucle(now) {
   requestAnimationFrame(bucle);
   if (document.hidden) return;
   const activo = now < activoHasta || anim || teclas.size || punteros.size;
+  const dprDeseado = activo ? DPR_MOVIMIENTO : DPR_NITIDO;
+  if (dprDeseado !== dprActual) { aplicarDpr(dprDeseado); hayCambio = true; }
   const intervalo = activo ? 0 : (QUIETO ? Infinity : 1000 / 30);
   if (!hayCambio && now - ultimo < intervalo - 2) return;
   const dt = Math.min(0.05, (now - ultimo) / 1000); ultimo = now; hayCambio = false;
@@ -732,7 +748,7 @@ function bucle(now) {
   stats.frames++;
   if (DEBUG) {
     frames++;
-    if (now - tFps > 500) { fpsMed = frames * 1000 / (now - tFps); frames = 0; tFps = now; const i = renderer.info; fpsEl.textContent = `${fpsMed.toFixed(0)} fps · ${i.render.calls} draw calls · ${i.render.triangles} tri · DPR ${DPR}`; }
+    if (now - tFps > 500) { fpsMed = frames * 1000 / (now - tFps); frames = 0; tFps = now; const i = renderer.info; fpsEl.textContent = `${fpsMed.toFixed(0)} fps · ${i.render.calls} draw calls · ${i.render.triangles} tri · DPR ${renderer.getPixelRatio()}`; }
   }
 }
 
@@ -868,4 +884,4 @@ setInterval(async () => {
   try { const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' }); const j = await r.json(); if (j.actualizado !== datos.actualizado) location.reload(); } catch {}
 }, 5 * 60 * 1000);
 // para medir
-window.__oficina = { renderer, scene, camera, stats, irAPlanta, ponerNoche, DPR, pantallaDe: (n) => { const b = bots.find((x) => x.nombre === n); if (!b) return null; const v = b.av.m.getWorldPosition(new THREE.Vector3()).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
+window.__oficina = { renderer, scene, camera, stats, irAPlanta, ponerNoche, DPR: DPR_NITIDO, pantallaDe: (n) => { const b = bots.find((x) => x.nombre === n); if (!b) return null; const v = b.av.m.getWorldPosition(new THREE.Vector3()).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
