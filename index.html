@@ -2,674 +2,80 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="only dark">
-<meta name="theme-color" content="#15161f">
-<title>Grok Bot HQ · Oficina de bots</title>
-<style>
-  :root { color-scheme: only dark; --panel:#15161f; --panel2:#1f2130; --line:#2f3245; --txt:#ffffff; --sub:#c9cbe0;
-          --trab:#5fd38d; --esp:#ffc24b; --desc:#8ea2ff; --err:#ff6b6b; --cream:#f6ecd9; }
-  * { box-sizing: border-box; }
-  html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; background:var(--cream);
-    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    -webkit-text-size-adjust:100%; -webkit-tap-highlight-color:transparent; }
-  body.noche { background:#191a2b; }
-  #escena { position:fixed; inset:0; touch-action:none; }
-  #escena canvas { display:block; }
-  #etiquetas { position:fixed; inset:0; pointer-events:none; contain:strict; }
-  .ui, .ui * { color:var(--txt) !important; }
-  .ui { font-size:14px; line-height:1.35; }
-  button.ui, .ui button { font:inherit; background:var(--panel2); border:1px solid var(--line); border-radius:999px;
-    padding:7px 12px; cursor:pointer; -webkit-appearance:none; appearance:none; }
-  .ui button:focus-visible { outline:2px solid #8ea2ff; outline-offset:2px; }
-  .ui a { text-decoration:none; }
-
-  /* barra superior */
-  #barra { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:12px; right:12px; height:52px; display:flex;
-    align-items:center; gap:10px; padding:0 10px 0 12px; background:var(--panel); border:1px solid var(--line);
-    border-radius:16px; box-shadow:0 6px 24px rgba(30,20,10,.18); z-index:5; }
-  #logo { width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg,#ff9a8b,#8ea2ff); display:grid; place-items:center;
-    font-weight:800; font-size:13px; flex:none; }
-  #titulo { font-weight:800; font-size:16px; white-space:nowrap; }
-  #titulo small { display:block; font-weight:500; font-size:11px; color:var(--sub) !important; }
-  #estadoPill { margin-left:6px; padding:6px 11px; border-radius:999px; background:var(--panel2); border:1px solid var(--line);
-    font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
-  .hueco { flex:1; } .corta { display:none; } #barra button { white-space:nowrap; flex:none; }
-  @media (max-width: 820px) { .corta { display:inline; } }
-  .tog[aria-pressed="true"] { background:#2f3a6b; border-color:#5a6bd6; }
-  .punto { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:middle; }
-  .vivo .punto { background:#ff5b5b; }
-  .tog[aria-pressed="false"].vivo .punto { background:#666a80; }
-  #btnPlantas, #btnEquipo { display:none; }
-
-  /* paneles */
-  .panel { position:fixed; top:calc(74px + env(safe-area-inset-top)); bottom:12px; width:276px; background:var(--panel);
-    border:1px solid var(--line); border-radius:16px; padding:14px; overflow-y:auto; overscroll-behavior:contain;
-    -webkit-overflow-scrolling:touch; box-shadow:0 6px 24px rgba(30,20,10,.18); z-index:4; }
-  #izq { left:12px; } #der { right:12px; }
-  .etq { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--sub) !important; font-weight:700; margin:4px 2px 8px; }
-  .dep { display:flex; width:100%; text-align:left; align-items:center; gap:10px; border-radius:12px !important; margin-bottom:6px;
-    padding:9px 10px !important; }
-  .dep.activo { background:#2f3a6b !important; border-color:#5a6bd6 !important; }
-  .dep .n { font-size:10.5px; color:var(--sub) !important; font-weight:700; letter-spacing:.08em; }
-  .dep .nom { font-weight:700; }
-  .dep .cuenta { margin-left:auto; font-size:12px; color:var(--sub) !important; }
-  .dots { display:flex; gap:3px; margin-top:3px; }
-  .dots i { width:6px; height:6px; border-radius:50%; display:block; }
-  .espera { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; }
-  .espera .fila { display:flex; align-items:center; gap:8px; }
-  .espera b { font-weight:700; }
-  .espera .num { margin-left:auto; background:#5a4310; border:1px solid #c89322; border-radius:999px; padding:1px 8px; font-size:12px; font-weight:700; }
-  .espera .acc { display:flex; gap:8px; margin-top:8px; }
-  .espera .acc button, .espera .acc a { font-size:12.5px; padding:5px 10px; border-radius:999px; background:#262a3d; border:1px solid var(--line); }
-  .espera .acc a { background:#2f3a6b; border-color:#5a6bd6; }
-  .vacio { color:var(--sub) !important; font-size:13px; padding:4px 2px 10px; }
-  .bot { display:flex; gap:10px; align-items:flex-start; padding:9px 8px; border-radius:12px; border:1px solid transparent; cursor:pointer; }
-  .bot.sel { background:var(--panel2); border-color:#5a6bd6; }
-  .bot .av { width:26px; height:26px; border-radius:50%; flex:none; border:2px solid rgba(255,255,255,.7); margin-top:2px; }
-  .bot .nom { font-weight:700; }
-  .bot .act { font-size:12.5px; color:var(--sub) !important; }
-  .chip { display:inline-block; font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:999px; margin-left:6px; vertical-align:1px; }
-  .c-trabajando { background:#1d4a31; } .c-esperando { background:#5a4310; } .c-descansando { background:#2a3366; } .c-error { background:#6a1f25; }
-  #limite { margin-top:14px; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px; }
-  #limite .barra { height:10px; border-radius:6px; background:#0c0d14; overflow:hidden; margin:8px 0 6px; }
-  #limite .relleno { height:100%; border-radius:6px; background:linear-gradient(90deg,#5fd38d,#ffc24b); }
-  #limite .pct { font-size:22px; font-weight:800; }
-  #limite small { color:var(--sub) !important; font-size:12px; }
-  #aviso { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); background:var(--panel); border:1px solid var(--line);
-    border-radius:14px; padding:16px 18px; z-index:9; max-width:320px; text-align:center; display:none; }
-
-  /* bocadillos */
-  .bocadillo { pointer-events:none; background:#15161f; color:#fff; border:1px solid #3a3d55; border-radius:12px; padding:4px 9px;
-    font:600 12px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; white-space:nowrap; position:relative;
-    box-shadow:0 3px 10px rgba(0,0,0,.25); display:flex; align-items:center; gap:6px;
-    contain:layout style paint; will-change:transform; }
-  body.orbitando .bocadillo { box-shadow:none; }
-  body.orbitando .bocadillo::after { content:none; }
-  .bocadillo::after { content:""; position:absolute; left:50%; bottom:-6px; width:10px; height:10px; background:#15161f;
-    border-right:1px solid #3a3d55; border-bottom:1px solid #3a3d55; transform:translateX(-50%) rotate(45deg); }
-  .bocadillo .ico { font-weight:800; min-width:14px; text-align:center; }
-  .bocadillo .tx { display:none; color:#fff; }
-  .bocadillo.grande .tx { display:inline; }
-  .bocadillo.lejos { opacity:.55; transform:scale(.85); }
-  .b-trabajando .ico { color:#8ff0b4; } .b-esperando .ico { color:#ffd27a; } .b-descansando .ico { color:#b5c2ff; } .b-error .ico { color:#ff8a8a; }
-  .pens i { display:inline-block; width:4px; height:4px; border-radius:50%; background:#8ff0b4; margin:0 1px; opacity:.35; }
-  .vivoOn .pens i { animation:pen 1.2s infinite; }
-  .pens i:nth-child(2) { animation-delay:.2s; } .pens i:nth-child(3) { animation-delay:.4s; }
-  @keyframes pen { 0%,100% { opacity:.3; transform:translateY(0); } 50% { opacity:1; transform:translateY(-2px); } }
-  .vivoOn .zz { animation:zz 2.4s infinite ease-in-out; display:inline-block; }
-  @keyframes zz { 0%,100% { opacity:.5; transform:translateY(0); } 50% { opacity:1; transform:translateY(-2px); } }
-  body.oculta * { animation-play-state:paused !important; }
-
-  @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
-
-  /* móvil: paneles plegados */
-  @media (max-width: 820px) {
-    #barra { left:8px; right:8px; height:50px; gap:6px; padding:0 6px 0 8px; }
-    #titulo small, #estadoPill { display:none; }
-    .ui button { padding:6px 9px; font-size:12.5px; }
-    #btnPlantas, #btnEquipo { display:inline-block; }
-    .panel { top:auto; left:8px !important; right:8px !important; width:auto; bottom:calc(8px + env(safe-area-inset-bottom));
-      max-height:56vh; transform:translateY(calc(100% + 30px)); transition:transform .25s ease; }
-    .panel.abierto { transform:translateY(0); }
-  }
-  #movilEstado { display:none; position:fixed; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:3;
-    background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:9px 12px; font-size:13px; text-align:center; }
-  #movilEstado b { font-weight:800; }
-  @media (max-width: 820px) { #movilEstado { display:block; } .larga { display:none; } #titulo { font-size:14px; }
-    .bocadillo .act2 { display:none; } .bocadillo.lejos { display:none; } #logo { display:none; }
-    #barra { gap:5px; } .ui #barra button, #barra button { padding:6px 8px; font-size:12px; } }
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grok Bot HQ</title>
+<meta name="theme-color" content="#F3ECE7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23171717'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilo.css?v=20261207b">
 <script type="importmap">
 { "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
 </head>
 <body>
-<div id="escena"></div>
-<div id="etiquetas"></div>
+<canvas id="escena" aria-label="Oficina 3D de los bots"></canvas>
 
-<header id="barra" class="ui">
-  <div id="logo">HQ</div>
-  <div id="titulo">Grok Bot HQ<small>Oficina de bots</small></div>
-  <div id="estadoPill">Cargando…</div>
-  <div class="hueco"></div>
-  <button id="btnPlantas" aria-expanded="false">Plantas</button>
-  <button id="btnVivo" class="tog vivo" aria-pressed="true" title="En directo"><span class="punto"></span><span class="larga">En directo</span><span class="corta">Vivo</span></button>
-  <button id="btnNoche" class="tog" aria-pressed="false" title="Día / Noche">☀︎<span class="larga"> Día</span></button>
-  <button id="btnTour" class="tog" aria-pressed="false">Tour</button>
-  <button id="btnEquipo" aria-expanded="false">Equipo</button>
-</header>
-
-<aside id="izq" class="panel ui" aria-label="Departamentos">
-  <div class="etq">Departamentos</div>
-  <div id="listaDeps"></div>
-  <div class="etq" style="margin-top:16px">Esperando por mí</div>
-  <div id="listaEspera"></div>
-</aside>
-
-<aside id="der" class="panel ui" aria-label="Bots de la planta">
-  <div class="etq" id="tituloPlanta">Planta</div>
-  <div id="listaBots"></div>
-  <div id="limite">
-    <div class="etq" style="margin:0">Límite semanal</div>
-    <div class="barra"><div class="relleno" id="limRelleno" style="width:0%"></div></div>
-    <div class="pct" id="limPct">–</div>
-    <small id="limAct"></small>
+<div id="arriba">
+  <div class="pill" id="marca">
+    <span class="logo" aria-hidden="true"></span><b>Grok Bot HQ</b>
+    <span class="sep"></span>
+    <span class="vivo"><i></i>En directo</span><span id="reloj" class="sub">--:--</span>
   </div>
+  <div class="pill" id="modos">
+    <button id="bDia" class="on" title="Modo día"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.2"/><g stroke-width="1.4" stroke-linecap="round"><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></g></svg>Día</button>
+    <button id="bNoche" title="Modo noche"><svg viewBox="0 0 16 16"><path d="M10.8 1.6a6.6 6.6 0 1 0 3.6 10.9A5.4 5.4 0 0 1 10.8 1.6z" fill="none" stroke-width="1.4"/></svg>Noche</button>
+    <button id="bTour" title="Recorrer las plantas"><svg viewBox="0 0 16 16"><path d="M4.5 2.8v10.4L13 8z"/></svg>Tour</button>
+  </div>
+</div>
+<div class="pill" id="resumen"></div>
+<div id="avisos"></div>
+
+<aside id="izq">
+  <section class="card" id="cPlantas">
+    <div class="cab"><span class="tit">Plantas</span><span class="sub" id="nPlantas"></span></div>
+    <div id="listaPlantas"></div>
+  </section>
+  <section class="card plegable abierta" id="cEspera">
+    <button class="cab"><span class="tit">Esperando por mí</span><span class="badge" id="nEspera">0</span><span class="chev"></span></button>
+    <div class="cuerpo" id="listaEspera"></div>
+  </section>
+  <section class="card plegable" id="cTerminados">
+    <button class="cab"><span class="tit">Terminados</span><span class="badge" id="nTerminados">0</span><span class="chev"></span></button>
+    <div class="cuerpo" id="listaTerminados"></div>
+  </section>
+  <section class="card plegable" id="cRutinas">
+    <button class="cab"><span class="tit">Rutinas</span><span class="badge">1</span><span class="chev"></span></button>
+    <div class="cuerpo"><div class="fila"><span class="ico rut"></span><div class="txt"><b>Actualizar la oficina</b><span class="sub">Cada día · 19:00</span></div></div></div>
+  </section>
 </aside>
 
-<div id="movilEstado" class="ui"></div>
-<div id="aviso" class="ui"></div>
+<aside id="der" class="card">
+  <div id="derCab">
+    <div class="l1"><b id="derNombre"></b><span id="derPlanta"></span></div>
+    <div class="l2"><b id="derTrab">0</b><span>trabajando</span><i class="mas"></i></div>
+  </div>
+  <div id="derLista"></div>
+</aside>
 
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+<section class="card" id="actividad">
+  <div class="cab"><span class="tit">Actividad</span></div>
+  <div id="listaAct"></div>
+</section>
 
-// ---------- utilidades ----------
-const $ = (id) => document.getElementById(id);
-const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-const MOVIL = matchMedia('(max-width: 820px)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent);
-const MENOS_MOV = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ESTADOS = { trabajando: 'Trabajando', esperando: 'Esperando', descansando: 'Descansando', error: 'Error' };
-const COL_ESTADO = { trabajando: '#5fd38d', esperando: '#ffc24b', descansando: '#8ea2ff', error: '#ff6b6b' };
-const PARED = ['#f3d9e4', '#d7e6fb', '#e2dafb', '#d5efe2', '#fbe6c9', '#fadbe3', '#e6f0d0', '#f9e0cf'];
-const SUELO = ['#fbeee6', '#eef4fb', '#f3effc', '#eef8f2', '#fdf5ea', '#fdf0f2', '#f4f8ea', '#fcf1e8'];
-const PASTEL = ['#9db4ff', '#ffc9a8', '#ffe08a', '#cdb8ff', '#fff1b8', '#a8d8ff', '#9fe6d6', '#c4ec9f', '#f6c3c3', '#b8f0c9', '#d3c1ff', '#ffb3a1', '#b5cdea', '#a9e5c8', '#ffc4a3', '#a6e3ec', '#e3c9b3', '#ffb8d1', '#ffcdb5'];
-const FORMAS = ['blob', 'estrella', 'globo', 'robot', 'figurita'];
-const hash = (s) => { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+<section class="card" id="limite">
+  <div class="cab"><span class="tit">Límite semanal</span><span class="sub" id="limAct"></span></div>
+  <div class="grande"><b id="limPct">–</b><span class="sub">usado</span></div>
+  <div class="barra"><i id="limBarra"></i></div>
+</section>
 
-function aviso(txt) { const a = $('aviso'); a.textContent = txt; a.style.display = 'block'; }
+<div class="pill" id="ayuda"><b>Arrastrar</b><span>girar</span><b>Clic dcho.</b><span>mover</span><b>WASD</b><span>mover</span><b>Rueda</b><span>zoom</span><b>↑ ↓</b><span>plantas</span></div>
+<div id="zoom"><button id="zMas" aria-label="Acercar">+</button><button id="zMenos" aria-label="Alejar">−</button></div>
+<div id="menuBot" hidden></div>
+<div id="fps" hidden></div>
+<div id="cargando">Cargando la oficina…</div>
 
-// ---------- datos ----------
-let datos;
-try {
-  const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  datos = await r.json();
-} catch (e) {
-  aviso('No se han podido cargar los datos de la oficina (data.json). Prueba a recargar en un momento.');
-  throw e;
-}
-const deps = [...(datos.departamentos || [])].sort((a, b) => a.planta - b.planta); // de abajo arriba
-const bots = (datos.bots || []).filter((b) => b && b.nombre).map((b, i) => {
-  const h = hash(b.nombre);
-  return { ...b, estado: ESTADOS[b.estado] ? b.estado : 'descansando', pendientes: Math.max(0, b.pendientes | 0),
-    color: PASTEL[h % PASTEL.length], forma: FORMAS[(h >> 5) % FORMAS.length], antena: ((h >> 9) & 3) === 0, fase: (h % 628) / 100, idx: i };
-});
-const botsDe = (id) => bots.filter((b) => b.departamento === id);
-
-// ---------- render ----------
-const cont = $('escena');
-const DPR = Math.min(window.devicePixelRatio || 1, MOVIL ? 1.25 : 1.5);
-const renderer = new THREE.WebGLRenderer({ antialias: !MOVIL && DPR < 1.5, powerPreference: 'high-performance', stencil: false, depth: true });
-renderer.setPixelRatio(DPR);
-renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
-renderer.shadowMap.autoUpdate = false;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-cont.appendChild(renderer.domElement);
-
-const etiq = new CSS2DRenderer({ element: $('etiquetas') });
-etiq.setSize(innerWidth, innerHeight);
-
-const scene = new THREE.Scene();
-const CREMA = new THREE.Color('#f6ecd9'), NOCHE = new THREE.Color('#191a2b');
-scene.background = CREMA.clone();
-
-const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 400);
-function encuadre() {
-  const asp = innerWidth / innerHeight;
-  const half = asp < 0.9 ? Math.max(8.5, 9.2 / asp) : Math.max(9.6, 12.5 / asp);
-  camera.left = -half * asp; camera.right = half * asp; camera.top = half; camera.bottom = -half;
-  camera.updateProjectionMatrix();
-}
-encuadre();
-
-const hemi = new THREE.HemisphereLight('#fff7ea', '#c9b9a6', 1.6);
-scene.add(hemi);
-const sol = new THREE.DirectionalLight('#fff1dc', 2.2);
-sol.castShadow = true;
-sol.shadow.mapSize.set(MOVIL ? 512 : 1024, MOVIL ? 512 : 1024);
-Object.assign(sol.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 70 });
-sol.shadow.bias = -0.0008; sol.shadow.normalBias = 0.04;
-scene.add(sol, sol.target);
-
-// ---------- materiales y geometrías compartidas ----------
-const matCache = new Map();
-const mat = (c, extra) => { const k = c + (extra ? JSON.stringify(extra) : ''); if (!matCache.has(k)) matCache.set(k, new THREE.MeshLambertMaterial({ color: c, flatShading: true, ...extra })); return matCache.get(k); };
-const BOX = new THREE.BoxGeometry(1, 1, 1);
-const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
-function caja(w, h, d, c, x, y, z, sombra = true) {
-  const m = new THREE.Mesh(BOX, typeof c === 'string' ? mat(c) : c); m.scale.set(w, h, d); m.position.set(x, y + h / 2, z);
-  m.castShadow = sombra; m.receiveShadow = true; return m;
-}
-function cil(r, h, c, x, y, z, seg) {
-  const m = new THREE.Mesh(seg ? new THREE.CylinderGeometry(r, r, h, seg) : CYL, mat(c)); if (!seg) m.scale.set(r * 2, h, r * 2);
-  m.position.set(x, y + h / 2, z); m.castShadow = true; m.receiveShadow = true; return m;
-}
-const PANT_ON = new THREE.MeshBasicMaterial({ color: '#8fe3ff' });
-const PANT_ESP = new THREE.MeshBasicMaterial({ color: '#ffd98a' });
-const PANT_ERR = new THREE.MeshBasicMaterial({ color: '#ff8080' });
-const PANT_OFF = new THREE.MeshLambertMaterial({ color: '#2b2d3a' });
-const VENTANA = new THREE.MeshLambertMaterial({ color: '#cfe8ff', emissive: '#000000' });
-const MAT_FUSION = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-const MAT_FUSION_BASIC = new THREE.MeshBasicMaterial({ vertexColors: true });
-const _mx = new THREE.Matrix4();
-function prepararGeo(o, inv, tmp) {
-  let g = o.geometry.clone();
-  g.applyMatrix4(tmp.multiplyMatrices(inv, o.matrixWorld));
-  for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
-  if (!g.getAttribute('normal')) g.computeVertexNormals();
-  if (g.index) g = g.toNonIndexed();
-  g.clearGroups();
-  const n = g.getAttribute('position').count, col = new Float32Array(n * 3), c = o.material.color;
-  for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return g;
-}
-function fusionarMeshes(grupo, conservar) {
-  grupo.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(grupo.matrixWorld).invert();
-  const tmp = new THREE.Matrix4();
-  const cubetas = { lambertCast: [], lambert: [], basic: [] };
-  grupo.traverse((o) => {
-    if (!o.isMesh) return;
-    if (conservar.has(o)) return;
-    for (let p = o.parent; p && p !== grupo; p = p.parent) if (conservar.has(p)) return;
-    const m = o.material;
-    if (!m || m.map || m === VENTANA) return;
-    const item = { mesh: o, geo: prepararGeo(o, inv, tmp) };
-    if (m.isMeshBasicMaterial) cubetas.basic.push(item);
-    else if (o.castShadow) cubetas.lambertCast.push(item);
-    else cubetas.lambert.push(item);
-  });
-  const add = (list, material, cast) => {
-    if (!list.length) return;
-    const geos = list.map((x) => x.geo);
-    const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
-    if (!merged) { for (const g of geos) g.dispose(); return; } // si falla, se dejan los meshes originales
-    for (const { mesh } of list) mesh.parent.remove(mesh);
-    for (const g of geos) if (g !== merged) g.dispose();
-    const mesh = new THREE.Mesh(merged, material);
-    mesh.castShadow = cast; mesh.receiveShadow = true;
-    mesh.matrixAutoUpdate = false; mesh.updateMatrix();
-    grupo.add(mesh);
-  };
-  add(cubetas.lambertCast, MAT_FUSION, true);
-  add(cubetas.lambert, MAT_FUSION, false);
-  add(cubetas.basic, MAT_FUSION_BASIC, false);
-}
-
-// ---------- edificio ----------
-const W = 14, D = 9, FH = 3.4, LIFT = 5.2;
-const plantas = []; // { dep, grupo, baseY, offset, objetivo }
-const avatares = [];
-const clicables = [];
-
-function textoPared(nombre, n) {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
-  g.fillStyle = 'rgba(42,38,64,0.55)'; g.font = '700 54px -apple-system, Segoe UI, Roboto, sans-serif';
-  g.fillText(('PLANTA ' + n).split('').join(String.fromCharCode(8202)), 8, 70);
-  g.fillStyle = '#2a2640'; g.font = '800 118px -apple-system, Segoe UI, Roboto, sans-serif';
-  let size = 118; while (g.measureText(nombre).width > 1000 && size > 50) { size -= 6; g.font = `800 ${size}px -apple-system, Segoe UI, Roboto, sans-serif`; }
-  g.fillText(nombre, 6, 200);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.6), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
-}
-
-function planta(dep, i) {
-  const g = new THREE.Group();
-  const pared = PARED[(dep.planta - 1) % PARED.length], suelo = SUELO[(dep.planta - 1) % SUELO.length];
-  // forjado y suelo
-  const forjado = caja(W + 0.4, 0.35, D + 0.4, '#e9dcc7', 0, -0.35, 0, false); g.add(forjado);
-  const s = caja(W, 0.06, D, suelo, 0, 0, 0, false); g.add(s); clicables.push(s); s.userData.dep = dep.id;
-  // paredes: fondo (z-) e izquierda (x-)
-  g.add(caja(W, FH, 0.25, pared, 0, 0, -D / 2 - 0.125, false));
-  g.add(caja(0.25, FH, D + 0.25, pared, -W / 2 - 0.125, 0, -0.125, false));
-  g.add(caja(W, 0.18, 0.3, '#ffffff', 0, 0, -D / 2 + 0.02, false)); // zócalo
-  // ventanas en la pared izquierda
-  for (const z of [-2.2, 1.6]) { const v = new THREE.Mesh(BOX, VENTANA); v.scale.set(0.05, 1.3, 2.2); v.position.set(-W / 2 + 0.02, 1.9, z); g.add(v); }
-  // rótulo
-  const r = textoPared(dep.nombre, dep.planta); r.position.set(-W / 2 + 3.6, FH - 1.05, -D / 2 + 0.02); g.add(r);
-  // decoración
-  decoracion(g, dep);
-  // mesas y bots
-  const lista = botsDe(dep.id);
-  const cols = Math.min(3, Math.max(1, Math.ceil(lista.length / 2)));
-  const filas = Math.ceil(lista.length / cols) || 1;
-  lista.forEach((b, k) => {
-    const cx = (k % cols - (cols - 1) / 2) * 4.0 + 0.9;
-    const cz = filas === 1 ? 0.6 : (Math.floor(k / cols) === 0 ? -1.4 : 2.0);
-    puesto(g, b, cx, cz);
-  });
-  g.position.y = i * FH;
-  const conservar = new Set([s, ...lista.map((b) => b.obj).filter(Boolean)]);
-  fusionarMeshes(g, conservar);
-  scene.add(g);
-  plantas.push({ dep, grupo: g, baseY: i * FH, offset: 0, objetivo: 0 });
-}
-
-function decoracion(g, dep) {
-  // estantería al fondo
-  g.add(caja(2.4, 2.2, 0.5, '#b98c62', 3.8, 0, -D / 2 + 0.35));
-  for (let k = 0; k < 3; k++) {
-    g.add(caja(2.2, 0.06, 0.42, '#8a6343', 3.8, 0.55 + k * 0.6, -D / 2 + 0.36));
-    for (let j = 0; j < 5; j++) g.add(caja(0.16, 0.36 + ((j * 7 + k) % 3) * 0.06, 0.3, PASTEL[(j + k * 3 + dep.planta) % PASTEL.length], 2.95 + j * 0.36, 0.61 + k * 0.6, -D / 2 + 0.38));
-  }
-  // planta en maceta (esquina delantera derecha y fondo)
-  for (const [x, z] of [[W / 2 - 0.8, D / 2 - 0.8], [-W / 2 + 0.8, -D / 2 + 0.8]]) {
-    g.add(cil(0.32, 0.55, '#e07a5f', x, 0, z, 8));
-    const h = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), mat('#6fbf73')); h.position.set(x, 1.05, z); h.castShadow = true; g.add(h);
-    const h2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.38, 0), mat('#8fd694')); h2.position.set(x + 0.2, 1.45, z - 0.1); h2.castShadow = true; g.add(h2);
-  }
-  // sofá en la pared izquierda
-  const sf = '#9aa7e8';
-  g.add(caja(0.9, 0.45, 2.6, sf, -W / 2 + 0.7, 0, 2.6)); g.add(caja(0.35, 0.9, 2.6, sf, -W / 2 + 0.35, 0, 2.6));
-  g.add(caja(0.9, 0.7, 0.3, sf, -W / 2 + 0.7, 0, 1.45)); g.add(caja(0.9, 0.7, 0.3, sf, -W / 2 + 0.7, 0, 3.75));
-  if (dep.planta === 4 || dep.planta === 1) {
-    // mesa de ping-pong
-    g.add(caja(1.6, 0.08, 2.6, '#3e8f6a', -3.2, 0.75, 3.1)); g.add(caja(1.6, 0.2, 0.04, '#ffffff', -3.2, 0.83, 3.1));
-    for (const [dx, dz] of [[-0.6, -1.1], [0.6, -1.1], [-0.6, 1.1], [0.6, 1.1]]) g.add(caja(0.08, 0.75, 0.08, '#444', -3.2 + dx, 0, 3.1 + dz));
-  } else {
-    // mesa redonda
-    g.add(cil(0.75, 0.08, '#f2f2f2', -3.4, 0.72, 3.2, 14)); g.add(cil(0.08, 0.72, '#777', -3.4, 0, 3.2, 6));
-    const taza = cil(0.09, 0.14, '#ff8fa3', -3.2, 0.8, 3.0, 8); g.add(taza);
-  }
-  // alfombra
-  const alf = caja(3.2, 0.02, 2.2, PASTEL[(dep.planta * 5) % PASTEL.length], -4.6, 0.06, 2.6, false); g.add(alf);
-  // reloj en la pared
-  const rel = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.06, 16), mat('#ffffff')); rel.rotation.x = Math.PI / 2; rel.position.set(1.2, 2.5, -D / 2 + 0.05); g.add(rel);
-}
-
-function puesto(g, b, x, z) {
-  // mesa
-  g.add(caja(2.0, 0.1, 1.1, '#e6c9a8', x, 0.72, z));
-  for (const [dx, dz] of [[-0.9, -0.45], [0.9, -0.45], [-0.9, 0.45], [0.9, 0.45]]) g.add(caja(0.08, 0.72, 0.08, '#9b7b5a', x + dx, 0, z + dz));
-  // monitor mirando hacia +x (lo ve la cámara)
-  g.add(caja(0.12, 0.08, 0.5, '#3a3c4a', x - 0.35, 0.82, z));
-  g.add(caja(0.08, 0.35, 0.08, '#3a3c4a', x - 0.35, 0.86, z));
-  g.add(caja(0.1, 0.62, 0.95, '#30323f', x - 0.38, 1.1, z));
-  const pm = b.estado === 'trabajando' ? PANT_ON : b.estado === 'esperando' ? PANT_ESP : b.estado === 'error' ? PANT_ERR : PANT_OFF;
-  const pant = new THREE.Mesh(BOX, pm); pant.scale.set(0.02, 0.52, 0.85); pant.position.set(x - 0.32, 1.41, z); g.add(pant);
-  g.add(caja(0.35, 0.03, 0.6, '#f4f4f4', x + 0.2, 0.82, z)); // teclado
-  // silla
-  g.add(caja(0.6, 0.1, 0.6, '#5b6178', x + 1.35, 0.45, z)); g.add(cil(0.05, 0.45, '#444', x + 1.35, 0, z, 6));
-  // avatar
-  const a = avatar(b); a.position.set(x + 1.35, 1.35, z); g.add(a);
-  a.userData.baseY = 1.35;
-  const boc = el('div', 'bocadillo b-' + b.estado);
-  const ico = el('span', 'ico');
-  if (b.estado === 'trabajando') { ico.className = 'ico pens'; ico.append(el('i'), el('i'), el('i')); }
-  else if (b.estado === 'esperando') ico.textContent = '?';
-  else if (b.estado === 'descansando') { ico.className = 'ico zz'; ico.textContent = 'zZz'; }
-  else ico.textContent = '!';
-  const tx = el('span', 'tx', b.nombre); tx.append(el('span', 'act2', ' · ' + (b.actividad || ESTADOS[b.estado])));
-  boc.append(ico, tx);
-  const lab = new CSS2DObject(boc); lab.position.set(0, 0.95, 0); lab.center.set(0.5, 1); a.add(lab);
-  b.obj = a; b.boc = boc; b.lab = lab;
-  avatares.push(b);
-}
-
-function avatar(b) {
-  const g = new THREE.Group();
-  const cuerpoMat = mat(b.color);
-  let cuerpo, ojoY = 0.05, ojoZ = 0.4;
-  switch (b.forma) {
-    case 'estrella': cuerpo = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46, 0), cuerpoMat); ojoZ = 0.37; break;
-    case 'robot': cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.62, 0.62), cuerpoMat); ojoZ = 0.32; break;
-    case 'figurita': cuerpo = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.4, 3, 8), cuerpoMat); ojoY = 0.15; ojoZ = 0.28; break;
-    case 'globo': {
-      cuerpo = new THREE.Mesh(new THREE.SphereGeometry(0.44, 12, 9), cuerpoMat); ojoZ = 0.4;
-      const nudo = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.12, 6), cuerpoMat); nudo.position.y = -0.48; g.add(nudo);
-      const hilo = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 4), mat('#555')); hilo.position.y = -0.78; g.add(hilo);
-      break;
-    }
-    default: cuerpo = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 9), cuerpoMat); cuerpo.scale.set(1.05, 0.85, 1); ojoZ = 0.4;
-  }
-  g.add(cuerpo);
-  const ojo = new THREE.SphereGeometry(0.065, 8, 6), negro = mat('#1d1b2b');
-  for (const s of [-1, 1]) { const o = new THREE.Mesh(ojo, negro); o.position.set(s * 0.14, ojoY, ojoZ); g.add(o);
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 5), mat('#ff9fb3')); m.scale.set(1, 0.6, 0.4); m.position.set(s * 0.27, ojoY - 0.1, ojoZ - 0.06); g.add(m); }
-  if (b.estado === 'descansando') g.children.filter((c) => c.geometry === ojo).forEach((o) => o.scale.set(1, 0.25, 1));
-  if (b.antena || b.forma === 'robot') {
-    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 5), mat('#555')); ant.position.y = 0.48; g.add(ant);
-    const bola = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: COL_ESTADO[b.estado] })); bola.position.y = 0.66; g.add(bola);
-  }
-  g.rotation.y = Math.PI / 4 - 0.25; // mira hacia la cámara
-  fusionarMeshes(g, new Set());
-  g.traverse((o) => { if (o.isMesh) { o.userData.bot = b; clicables.push(o); } });
-  return g;
-}
-
-deps.forEach((d, i) => planta(d, i));
-// tejado: se levanta siempre por encima de la planta que miras
-const tejado = new THREE.Group();
-tejado.add(caja(W + 0.6, 0.4, D + 0.6, '#e2d3bc', 0, -0.35, 0, false));
-tejado.add(caja(2.4, 1.0, 2.0, '#d6c4a8', -W / 2 + 2.2, 0.05, -D / 2 + 1.6, false));
-tejado.add(cil(0.06, 1.6, '#8a8a99', W / 2 - 1.5, 0, -D / 2 + 1, 6));
-const luzAntena = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff5b5b' }));
-luzAntena.position.set(W / 2 - 1.5, 1.7, -D / 2 + 1); tejado.add(luzAntena);
-tejado.position.y = deps.length * FH;
-fusionarMeshes(tejado, new Set([luzAntena]));
-scene.add(tejado);
-plantas.push({ dep: null, grupo: tejado, baseY: deps.length * FH, offset: 0, objetivo: 0 });
-// suelo de la parcela
-const parcela = caja(W + 6, 0.3, D + 6, '#e8d9bf', 0, -0.7, 0, false); scene.add(parcela);
-
-// ---------- cámara y controles ----------
-const ISO = new THREE.Vector3(1, 0.82, 1).normalize().multiplyScalar(60);
-const objetivo = new THREE.Vector3(0, 1.4, 0);
-camera.position.copy(objetivo).add(ISO); camera.lookAt(objetivo);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = 0.12;
-controls.minZoom = 0.6; controls.maxZoom = 2.6;
-const az0 = Math.atan2(ISO.x, ISO.z);
-controls.minAzimuthAngle = az0 - 0.85; controls.maxAzimuthAngle = az0 + 0.85;
-controls.minPolarAngle = 0.55; controls.maxPolarAngle = 1.3;
-controls.target.copy(objetivo);
-if (MOVIL) { camera.zoom = 1.25; camera.updateProjectionMatrix(); }
-controls.update();
-
-// ---------- estado de UI ----------
-let actual = deps.length - 1; // empieza arriba
-const mh = /planta-(\d+)/.exec(location.hash); if (mh) { const k = deps.findIndex((d) => d.planta === +mh[1]); if (k >= 0) actual = k; }
-let vivo = !(MOVIL || MENOS_MOV);
-let noche = false, tour = false, tourTimer = 0, seleccionado = null;
-let tween = null;
-
-function irA(i, inmediato) {
-  actual = Math.max(0, Math.min(deps.length - 1, i));
-  plantas.forEach((p, k) => { p.objetivo = k > actual ? LIFT : 0; });
-  const y = actual * FH + 1.4;
-  const desde = controls.target.y, dur = inmediato ? 0 : 900, t0 = performance.now();
-  const offs0 = plantas.map((p) => p.offset);
-  tween = { t0, dur, desde, hasta: y, offs0 };
-  pintarUI();
-  pedirRender();
-}
-
-let orbitando = false;
-function bocadillos() {
-  // grandes en la planta actual; al mover la cámara se ocultan los lejanos (menos trabajo de CSS2D)
-  for (const b of avatares) {
-    const enPlanta = b.departamento === deps[actual].id;
-    const grande = enPlanta || b === seleccionado;
-    b.boc.classList.toggle('grande', grande);
-    b.boc.classList.toggle('lejos', !grande);
-    if (b.lab) b.lab.visible = grande || !orbitando;
-  }
-}
-function setOrbitando(v) {
-  if (v === orbitando) return;
-  orbitando = v;
-  document.body.classList.toggle('orbitando', v);
-  bocadillos();
-}
-function pasoTween(now) {
-  if (!tween) return false;
-  const k = tween.dur ? Math.min(1, (now - tween.t0) / tween.dur) : 1;
-  const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-  const y = tween.desde + (tween.hasta - tween.desde) * e;
-  const dy = y - controls.target.y;
-  controls.target.y += dy; camera.position.y += dy;
-  plantas.forEach((p, i) => { p.offset = tween.offs0[i] + (p.objetivo - tween.offs0[i]) * e; p.grupo.position.y = p.baseY + p.offset; });
-  // la luz sigue a la planta actual: sombras nítidas y baratas
-  sol.position.set(9, controls.target.y + 22, 14); sol.target.position.set(0, controls.target.y - 1.4, 0); sol.target.updateMatrixWorld();
-  renderer.shadowMap.needsUpdate = true;
-  if (k >= 1) { tween = null; bocadillos(); }
-  return true;
-}
-
-// ---------- bucle de render (bajo demanda) ----------
-let raf = 0, interactuando = 0, ultimo = 0;
-const reloj = new THREE.Clock();
-function pedirRender() { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
-function frame(now) {
-  raf = 0;
-  const sigue = vivo || tween || now < interactuando;
-  setOrbitando(!!tween || interactuando === Infinity || now < interactuando);
-  if (MOVIL && vivo && !tween && now - ultimo < 32) { raf = requestAnimationFrame(frame); return; } // ~30 fps en móvil
-  ultimo = now;
-  pasoTween(now);
-  controls.update();
-  if (vivo) animar(reloj.getElapsedTime());
-  renderer.render(scene, camera);
-  etiq.render(scene, camera);
-  if (sigue && !document.hidden) raf = requestAnimationFrame(frame);
-  else setOrbitando(false);
-}
-function animar(t) {
-  const dep = deps[actual].id;
-  for (const b of avatares) {
-    if (!MOVIL ? false : b.departamento !== dep) continue; // en móvil solo se animan los de la planta visible
-    const o = b.obj, f = b.fase;
-    if (b.estado === 'trabajando') { o.position.y = o.userData.baseY + Math.sin(t * 2.2 + f) * 0.09; o.rotation.z = Math.sin(t * 1.3 + f) * 0.05; }
-    else if (b.estado === 'esperando') { o.position.y = o.userData.baseY + 0.05; o.rotation.z = Math.sin(t * 2.6 + f) * 0.2; }
-    else if (b.estado === 'error') { o.position.x += Math.sin(t * 30) * 0.002; }
-    else { const s = 1 + Math.sin(t * 1.1 + f) * 0.04; o.scale.set(s, 1 / s, s); o.position.y = o.userData.baseY - 0.12; }
-  }
-  luzAntena.material.color.set(Math.sin(t * 3) > 0 ? '#ff5b5b' : '#7a2b2b');
-}
-controls.addEventListener('start', () => { interactuando = Infinity; pedirRender(); });
-controls.addEventListener('end', () => { interactuando = performance.now() + 900; pedirRender(); });
-controls.addEventListener('change', pedirRender);
-
-document.addEventListener('visibilitychange', () => {
-  document.body.classList.toggle('oculta', document.hidden);
-  if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else { reloj.getDelta(); pedirRender(); }
-});
-let rz = 0;
-addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => {
-  renderer.setSize(innerWidth, innerHeight); etiq.setSize(innerWidth, innerHeight); encuadre(); pedirRender(); }); });
-
-// clic / toque en un bot o una planta
-const ray = new THREE.Raycaster(), pt = new THREE.Vector2(); let down = null;
-renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
-renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-  pt.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-  ray.setFromCamera(pt, camera);
-  const hit = ray.intersectObjects(clicables, false)[0];
-  if (!hit) return;
-  if (hit.object.userData.bot) seleccionar(hit.object.userData.bot);
-  else if (hit.object.userData.dep) { const i = deps.findIndex((d) => d.id === hit.object.userData.dep); if (i !== actual) irA(i); }
-});
-
-function seleccionar(b) {
-  seleccionado = b;
-  const i = deps.findIndex((d) => d.id === b.departamento);
-  irA(i); bocadillos();
-  if (MOVIL) abrir('der');
-}
-
-// ---------- paneles ----------
-const fmtHora = (iso) => { try { return new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) + ' (hora de Madrid)'; } catch { return iso || ''; } };
-function pintarUI() {
-  const cuenta = (e) => bots.filter((b) => b.estado === e).length;
-  const esperan = bots.filter((b) => b.estado === 'esperando' || b.pendientes > 0);
-  const resumen = `${bots.length} bots · ${cuenta('trabajando')} trabajando · ${esperan.length} esperan · ${cuenta('error')} errores`;
-  $('estadoPill').textContent = '● ' + resumen;
-  const dep = deps[actual];
-  $('movilEstado').textContent = `Planta ${dep.planta} · ${dep.nombre} — ${esperan.length} esperan`;
-
-  const L = $('listaDeps'); L.replaceChildren();
-  [...deps].reverse().forEach((d) => {
-    const bt = el('button', 'dep' + (d === dep ? ' activo' : ''));
-    const col = el('div'); col.append(el('div', 'n', 'PLANTA ' + d.planta), el('div', 'nom', d.nombre));
-    const dots = el('div', 'dots'); botsDe(d.id).forEach((b) => { const i = el('i'); i.style.background = COL_ESTADO[b.estado]; dots.append(i); }); col.append(dots);
-    bt.append(col, el('span', 'cuenta', String(botsDe(d.id).length)));
-    bt.onclick = () => { irA(deps.indexOf(d)); if (MOVIL) cerrarPaneles(); };
-    L.append(bt);
-  });
-
-  const E = $('listaEspera'); E.replaceChildren();
-  if (!esperan.length) E.append(el('div', 'vacio', 'Nada pendiente. ¡Todo al día!'));
-  esperan.forEach((b) => {
-    const c = el('div', 'espera'); const f = el('div', 'fila');
-    const av = el('span', 'punto'); av.style.background = b.color; av.style.width = av.style.height = '12px';
-    f.append(av, el('b', '', b.nombre));
-    if (b.pendientes) f.append(el('span', 'num', String(b.pendientes)));
-    const dd = deps.find((d) => d.id === b.departamento);
-    const sub = el('div', 'vacio', (dd ? dd.nombre + ' · ' : '') + (b.pendientes === 1 ? '1 pendiente' : b.pendientes + ' pendientes'));
-    sub.style.padding = '4px 0 0';
-    const acc = el('div', 'acc'); const ver = el('button', '', 'Ir a su planta'); ver.onclick = () => { seleccionar(b); };
-    acc.append(ver);
-    if (b.enlace && /^https:\/\//.test(b.enlace)) { const a = el('a', '', 'Ver en la app ↗'); a.href = b.enlace; a.target = '_blank'; a.rel = 'noopener'; acc.append(a); }
-    c.append(f, sub, acc); E.append(c);
-  });
-
-  $('tituloPlanta').textContent = `Planta ${dep.planta} · ${dep.nombre}`;
-  const B = $('listaBots'); B.replaceChildren();
-  const enPlanta = botsDe(dep.id);
-  if (!enPlanta.length) B.append(el('div', 'vacio', 'Planta vacía.'));
-  enPlanta.forEach((b) => {
-    const r = el('div', 'bot' + (b === seleccionado ? ' sel' : '')); const av = el('div', 'av'); av.style.background = b.color;
-    const tx = el('div'); const nm = el('div', 'nom', b.nombre); nm.append(el('span', 'chip c-' + b.estado, ESTADOS[b.estado]));
-    tx.append(nm, el('div', 'act', b.actividad || ''));
-    if (b.pendientes) tx.append(el('div', 'act', '⏳ ' + (b.pendientes === 1 ? '1 pendiente' : b.pendientes + ' pendientes')));
-    r.append(av, tx); r.onclick = () => { seleccionado = b; pintarUI(); bocadillos(); pedirRender(); };
-    B.append(r);
-  });
-
-  const p = Math.max(0, Math.min(100, Number(datos.limiteSemanal) || 0));
-  $('limRelleno').style.width = p + '%';
-  $('limPct').textContent = p.toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' %';
-  $('limAct').textContent = 'Actualizado: ' + fmtHora(datos.actualizado);
-}
-
-function abrir(id) { cerrarPaneles(id); $(id).classList.toggle('abierto'); $(id === 'izq' ? 'btnPlantas' : 'btnEquipo').setAttribute('aria-expanded', $(id).classList.contains('abierto')); }
-function cerrarPaneles(excepto) { for (const id of ['izq', 'der']) if (id !== excepto) { $(id).classList.remove('abierto'); $(id === 'izq' ? 'btnPlantas' : 'btnEquipo').setAttribute('aria-expanded', 'false'); } }
-$('btnPlantas').onclick = () => abrir('izq');
-$('btnEquipo').onclick = () => abrir('der');
-
-function ponVivo(v) { vivo = v; $('btnVivo').setAttribute('aria-pressed', v); document.body.classList.toggle('vivoOn', v); if (v) reloj.getDelta(); pedirRender(); }
-$('btnVivo').onclick = () => ponVivo(!vivo);
-$('btnNoche').onclick = () => {
-  noche = !noche; $('btnNoche').setAttribute('aria-pressed', noche); $('btnNoche').replaceChildren(noche ? '☾' : '☀︎', el('span', 'larga', noche ? ' Noche' : ' Día'));
-  document.body.classList.toggle('noche', noche);
-  scene.background.copy(noche ? NOCHE : CREMA);
-  hemi.intensity = noche ? 0.55 : 1.6; hemi.color.set(noche ? '#9fb0ff' : '#fff7ea');
-  sol.intensity = noche ? 0.7 : 2.2; sol.color.set(noche ? '#b9c6ff' : '#fff1dc');
-  VENTANA.color.set(noche ? '#ffd98a' : '#cfe8ff'); VENTANA.emissive.set(noche ? '#a8781f' : '#000000');
-  renderer.shadowMap.needsUpdate = true; pedirRender();
-};
-$('btnTour').onclick = () => {
-  tour = !tour; $('btnTour').setAttribute('aria-pressed', tour); clearInterval(tourTimer);
-  if (tour) { const paso = () => irA(actual <= 0 ? deps.length - 1 : actual - 1); paso(); tourTimer = setInterval(() => { if (!document.hidden) paso(); }, 4500); }
-};
-renderer.domElement.addEventListener('pointerdown', () => { if (MOVIL) cerrarPaneles(); });
-
-ponVivo(vivo);
-irA(actual, true);
-if (/noche/.test(location.hash)) $('btnNoche').click();
-pasoTween(performance.now());
-pedirRender();
-</script>
+<script type="module" src="oficina.js?v=20261207b"></script>
 </body>
 </html>
