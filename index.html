@@ -16,7 +16,7 @@
   body.noche { background:#191a2b; }
   #escena { position:fixed; inset:0; touch-action:none; }
   #escena canvas { display:block; }
-  #etiquetas { position:fixed; inset:0; pointer-events:none; }
+  #etiquetas { position:fixed; inset:0; pointer-events:none; contain:strict; }
   .ui, .ui * { color:var(--txt) !important; }
   .ui { font-size:14px; line-height:1.35; }
   button.ui, .ui button { font:inherit; background:var(--panel2); border:1px solid var(--line); border-radius:999px;
@@ -82,7 +82,10 @@
   /* bocadillos */
   .bocadillo { pointer-events:none; background:#15161f; color:#fff; border:1px solid #3a3d55; border-radius:12px; padding:4px 9px;
     font:600 12px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; white-space:nowrap; position:relative;
-    box-shadow:0 3px 10px rgba(0,0,0,.25); display:flex; align-items:center; gap:6px; }
+    box-shadow:0 3px 10px rgba(0,0,0,.25); display:flex; align-items:center; gap:6px;
+    contain:layout style paint; will-change:transform; }
+  body.orbitando .bocadillo { box-shadow:none; }
+  body.orbitando .bocadillo::after { content:none; }
   .bocadillo::after { content:""; position:absolute; left:50%; bottom:-6px; width:10px; height:10px; background:#15161f;
     border-right:1px solid #3a3d55; border-bottom:1px solid #3a3d55; transform:translateX(-50%) rotate(45deg); }
   .bocadillo .ico { font-weight:800; min-width:14px; text-align:center; }
@@ -165,6 +168,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ---------- utilidades ----------
 const $ = (id) => document.getElementById(id);
@@ -201,11 +205,12 @@ const botsDe = (id) => bots.filter((b) => b.departamento === id);
 
 // ---------- render ----------
 const cont = $('escena');
-const renderer = new THREE.WebGLRenderer({ antialias: !MOVIL, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const DPR = Math.min(window.devicePixelRatio || 1, MOVIL ? 1.25 : 1.5);
+const renderer = new THREE.WebGLRenderer({ antialias: !MOVIL && DPR < 1.5, powerPreference: 'high-performance', stencil: false, depth: true });
+renderer.setPixelRatio(DPR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = MOVIL ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 cont.appendChild(renderer.domElement);
@@ -230,9 +235,9 @@ const hemi = new THREE.HemisphereLight('#fff7ea', '#c9b9a6', 1.6);
 scene.add(hemi);
 const sol = new THREE.DirectionalLight('#fff1dc', 2.2);
 sol.castShadow = true;
-sol.shadow.mapSize.set(MOVIL ? 1024 : 2048, MOVIL ? 1024 : 2048);
+sol.shadow.mapSize.set(MOVIL ? 512 : 1024, MOVIL ? 512 : 1024);
 Object.assign(sol.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 70 });
-sol.shadow.bias = -0.0008; sol.shadow.normalBias = 0.03; sol.shadow.radius = 3;
+sol.shadow.bias = -0.0008; sol.shadow.normalBias = 0.04;
 scene.add(sol, sol.target);
 
 // ---------- materiales y geometrías compartidas ----------
@@ -253,6 +258,53 @@ const PANT_ESP = new THREE.MeshBasicMaterial({ color: '#ffd98a' });
 const PANT_ERR = new THREE.MeshBasicMaterial({ color: '#ff8080' });
 const PANT_OFF = new THREE.MeshLambertMaterial({ color: '#2b2d3a' });
 const VENTANA = new THREE.MeshLambertMaterial({ color: '#cfe8ff', emissive: '#000000' });
+const MAT_FUSION = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const MAT_FUSION_BASIC = new THREE.MeshBasicMaterial({ vertexColors: true });
+const _mx = new THREE.Matrix4();
+function prepararGeo(o, inv, tmp) {
+  let g = o.geometry.clone();
+  g.applyMatrix4(tmp.multiplyMatrices(inv, o.matrixWorld));
+  for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+  if (!g.getAttribute('normal')) g.computeVertexNormals();
+  if (g.index) g = g.toNonIndexed();
+  g.clearGroups();
+  const n = g.getAttribute('position').count, col = new Float32Array(n * 3), c = o.material.color;
+  for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
+}
+function fusionarMeshes(grupo, conservar) {
+  grupo.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(grupo.matrixWorld).invert();
+  const tmp = new THREE.Matrix4();
+  const cubetas = { lambertCast: [], lambert: [], basic: [] };
+  grupo.traverse((o) => {
+    if (!o.isMesh) return;
+    if (conservar.has(o)) return;
+    for (let p = o.parent; p && p !== grupo; p = p.parent) if (conservar.has(p)) return;
+    const m = o.material;
+    if (!m || m.map || m === VENTANA) return;
+    const item = { mesh: o, geo: prepararGeo(o, inv, tmp) };
+    if (m.isMeshBasicMaterial) cubetas.basic.push(item);
+    else if (o.castShadow) cubetas.lambertCast.push(item);
+    else cubetas.lambert.push(item);
+  });
+  const add = (list, material, cast) => {
+    if (!list.length) return;
+    const geos = list.map((x) => x.geo);
+    const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+    if (!merged) { for (const g of geos) g.dispose(); return; } // si falla, se dejan los meshes originales
+    for (const { mesh } of list) mesh.parent.remove(mesh);
+    for (const g of geos) if (g !== merged) g.dispose();
+    const mesh = new THREE.Mesh(merged, material);
+    mesh.castShadow = cast; mesh.receiveShadow = true;
+    mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+    grupo.add(mesh);
+  };
+  add(cubetas.lambertCast, MAT_FUSION, true);
+  add(cubetas.lambert, MAT_FUSION, false);
+  add(cubetas.basic, MAT_FUSION_BASIC, false);
+}
 
 // ---------- edificio ----------
 const W = 14, D = 9, FH = 3.4, LIFT = 5.2;
@@ -297,6 +349,8 @@ function planta(dep, i) {
     puesto(g, b, cx, cz);
   });
   g.position.y = i * FH;
+  const conservar = new Set([s, ...lista.map((b) => b.obj).filter(Boolean)]);
+  fusionarMeshes(g, conservar);
   scene.add(g);
   plantas.push({ dep, grupo: g, baseY: i * FH, offset: 0, objetivo: 0 });
 }
@@ -358,7 +412,7 @@ function puesto(g, b, x, z) {
   const tx = el('span', 'tx', b.nombre); tx.append(el('span', 'act2', ' · ' + (b.actividad || ESTADOS[b.estado])));
   boc.append(ico, tx);
   const lab = new CSS2DObject(boc); lab.position.set(0, 0.95, 0); lab.center.set(0.5, 1); a.add(lab);
-  b.obj = a; b.boc = boc;
+  b.obj = a; b.boc = boc; b.lab = lab;
   avatares.push(b);
 }
 
@@ -378,7 +432,6 @@ function avatar(b) {
     }
     default: cuerpo = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 9), cuerpoMat); cuerpo.scale.set(1.05, 0.85, 1); ojoZ = 0.4;
   }
-  cuerpo.userData.bot = b; clicables.push(cuerpo);
   g.add(cuerpo);
   const ojo = new THREE.SphereGeometry(0.065, 8, 6), negro = mat('#1d1b2b');
   for (const s of [-1, 1]) { const o = new THREE.Mesh(ojo, negro); o.position.set(s * 0.14, ojoY, ojoZ); g.add(o);
@@ -389,6 +442,8 @@ function avatar(b) {
     const bola = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: COL_ESTADO[b.estado] })); bola.position.y = 0.66; g.add(bola);
   }
   g.rotation.y = Math.PI / 4 - 0.25; // mira hacia la cámara
+  fusionarMeshes(g, new Set());
+  g.traverse((o) => { if (o.isMesh) { o.userData.bot = b; clicables.push(o); } });
   return g;
 }
 
@@ -400,7 +455,9 @@ tejado.add(caja(2.4, 1.0, 2.0, '#d6c4a8', -W / 2 + 2.2, 0.05, -D / 2 + 1.6, fals
 tejado.add(cil(0.06, 1.6, '#8a8a99', W / 2 - 1.5, 0, -D / 2 + 1, 6));
 const luzAntena = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff5b5b' }));
 luzAntena.position.set(W / 2 - 1.5, 1.7, -D / 2 + 1); tejado.add(luzAntena);
-tejado.position.y = deps.length * FH; scene.add(tejado);
+tejado.position.y = deps.length * FH;
+fusionarMeshes(tejado, new Set([luzAntena]));
+scene.add(tejado);
 plantas.push({ dep: null, grupo: tejado, baseY: deps.length * FH, offset: 0, objetivo: 0 });
 // suelo de la parcela
 const parcela = caja(W + 6, 0.3, D + 6, '#e8d9bf', 0, -0.7, 0, false); scene.add(parcela);
@@ -437,13 +494,22 @@ function irA(i, inmediato) {
   pedirRender();
 }
 
+let orbitando = false;
 function bocadillos() {
-  // grandes en la planta actual
+  // grandes en la planta actual; al mover la cámara se ocultan los lejanos (menos trabajo de CSS2D)
   for (const b of avatares) {
     const enPlanta = b.departamento === deps[actual].id;
-    b.boc.classList.toggle('grande', enPlanta || b === seleccionado);
-    b.boc.classList.toggle('lejos', !enPlanta && b !== seleccionado);
+    const grande = enPlanta || b === seleccionado;
+    b.boc.classList.toggle('grande', grande);
+    b.boc.classList.toggle('lejos', !grande);
+    if (b.lab) b.lab.visible = grande || !orbitando;
   }
+}
+function setOrbitando(v) {
+  if (v === orbitando) return;
+  orbitando = v;
+  document.body.classList.toggle('orbitando', v);
+  bocadillos();
 }
 function pasoTween(now) {
   if (!tween) return false;
@@ -467,6 +533,7 @@ function pedirRender() { if (!raf && !document.hidden) raf = requestAnimationFra
 function frame(now) {
   raf = 0;
   const sigue = vivo || tween || now < interactuando;
+  setOrbitando(!!tween || interactuando === Infinity || now < interactuando);
   if (MOVIL && vivo && !tween && now - ultimo < 32) { raf = requestAnimationFrame(frame); return; } // ~30 fps en móvil
   ultimo = now;
   pasoTween(now);
@@ -475,6 +542,7 @@ function frame(now) {
   renderer.render(scene, camera);
   etiq.render(scene, camera);
   if (sigue && !document.hidden) raf = requestAnimationFrame(frame);
+  else setOrbitando(false);
 }
 function animar(t) {
   const dep = deps[actual].id;
