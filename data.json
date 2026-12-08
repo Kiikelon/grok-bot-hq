@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "actualizado": "2026-12-08T09:28:04+01:00",
-  "limiteSemanal": 0.1,
+  "actualizado": "2026-12-08T19:09:34+01:00",
+  "limiteSemanal": 18.8,
   "departamentos": [
     {
       "id": "direccion",
@@ -75,6 +75,13 @@
       "departamento": "direccion",
       "estado": "trabajando",
       "actividad": "En segundo plano",
+      "pendientes": 0
+    },
+    {
+      "nombre": "Oficina",
+      "departamento": "direccion",
+      "estado": "trabajando",
+      "actividad": "Actualizando la oficina",
       "pendientes": 0
     },
     {
